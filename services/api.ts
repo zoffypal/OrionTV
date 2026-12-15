@@ -81,6 +81,10 @@ export class API {
   // 会话恢复回调（由 authStore 注册），401 时自动重登并重试一次
   private sessionRestorer: (() => Promise<boolean>) | null = null;
 
+  // 老版 LibreTV 后端兼容：无 /api/server-config 与 /api/login，
+  // 探测到后按 localstorage 模式运行（收藏/记录/历史全走本地）。
+  private isLegacyLibreTV = false;
+
   constructor(baseURL?: string) {
     if (baseURL) {
       this.baseURL = baseURL;
@@ -129,6 +133,9 @@ export class API {
   }
 
   async login(username?: string | undefined, password?: string): Promise<{ ok: boolean }> {
+    if (this.isLegacyLibreTV) {
+      return { ok: true };
+    }
     const response = await this._fetch("/api/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -145,6 +152,10 @@ export class API {
   }
 
   async logout(): Promise<{ ok: boolean }> {
+    if (this.isLegacyLibreTV) {
+      await AsyncStorage.setItem("authCookies", '');
+      return { ok: true };
+    }
     const response = await this._fetch("/api/logout", {
       method: "POST",
     });
@@ -153,8 +164,23 @@ export class API {
   }
 
   async getServerConfig(): Promise<ServerConfig> {
-    const response = await this._fetch("/api/server-config");
-    return response.json();
+    try {
+      const response = await this._fetch("/api/server-config");
+      const config = await response.json();
+      if (!config || typeof config.StorageType !== "string") {
+        throw new Error("INVALID_SERVER_CONFIG");
+      }
+      this.isLegacyLibreTV = false;
+      return config;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      // 老版 LibreTV 没有该接口：404，或静态托管回退返回 HTML 导致 JSON 解析失败
+      if (message.includes("status: 404") || message === "INVALID_SERVER_CONFIG" || error instanceof SyntaxError) {
+        this.isLegacyLibreTV = true;
+        return { SiteName: "LibreTV", StorageType: "localstorage" };
+      }
+      throw error;
+    }
   }
 
   async getFavorites(key?: string): Promise<Record<string, Favorite> | Favorite | null> {
@@ -255,7 +281,26 @@ export class API {
   async getVideoDetail(source: string, id: string): Promise<VideoDetail> {
     const url = `/api/detail?source=${source}&id=${id}`;
     const response = await this._fetch(url);
-    return response.json();
+    const data = await response.json();
+    // 老版 LibreTV 返回 { code, episodes, videoInfo: {...} }，归一化为扁平结构
+    if (data && data.videoInfo) {
+      const info = data.videoInfo;
+      return {
+        id: info.id ?? id,
+        title: info.title,
+        poster: info.cover ?? "",
+        source: info.source ?? source,
+        source_name: info.source_name,
+        desc: info.desc,
+        type: info.type,
+        year: info.year,
+        area: info.area,
+        director: info.director,
+        actor: info.actor,
+        remarks: info.remarks,
+      };
+    }
+    return data;
   }
 }
 
