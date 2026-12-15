@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Modal, FlatList } from "react-native";
 import { StyledButton } from "./StyledButton";
 import useDetailStore from "@/stores/detailStore";
 import usePlayerStore from "@/stores/playerStore";
+import useMaskStore from "@/stores/maskStore";
 import Logger from '@/utils/Logger';
 
 const logger = Logger.withTag('SourceSelectionModal');
@@ -16,6 +17,8 @@ export const SourceSelectionModal: React.FC = () => {
     if (searchResults[index].source !== detail?.source) {
       const newDetail = searchResults[index];
       setDetail(newDetail);
+      // 遮罩设置按源记忆：播放页内切源不会重跑 play.tsx 的加载 effect，这里手动套用新源的设置
+      void useMaskStore.getState().loadForSource(newDetail.source);
       
       // Reload the video with the new source, preserving current position
       const currentPosition = status?.isLoaded ? status.positionMillis : undefined;

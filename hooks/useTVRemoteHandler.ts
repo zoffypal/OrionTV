@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback } from "react";
 import { useTVEventHandler, HWEvent } from "react-native";
 import usePlayerStore from "@/stores/playerStore";
+import useMaskStore from "@/stores/maskStore";
 
 const SEEK_STEP = 20 * 1000; // 快进/快退的时间步长（毫秒）
 
@@ -71,6 +72,12 @@ export const useTVRemoteHandler = () => {
             fastForwardIntervalRef.current = null;
           }
         }
+      }
+
+      // 遮罩调节面板打开时，方向键只用于面板内移动焦点/调数值，
+      // 不能同时触发快进快退和暂停（面板是普通 View，不像 Modal 那样拦截事件）。
+      if (useMaskStore.getState().showPanel) {
+        return;
       }
 
       resetTimer();

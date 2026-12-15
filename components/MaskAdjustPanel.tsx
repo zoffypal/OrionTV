@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { StyledButton } from "./StyledButton";
 import useMaskStore, { MASK_STEP, MaskEdge } from "@/stores/maskStore";
+import usePlayerStore from "@/stores/playerStore";
 
 interface EdgeRowProps {
   label: string;
@@ -114,7 +115,15 @@ export const MaskAdjustPanel: React.FC = () => {
 
       <Text style={styles.hint}>± 短按 0.5%、长按 2% · 设置按源记忆 · 返回键关闭</Text>
 
-      <StyledButton text="完成" style={styles.doneButton} onPress={() => setShowPanel(false)} />
+      <StyledButton
+        text="完成"
+        style={styles.doneButton}
+        onPress={() => {
+          setShowPanel(false);
+          // 回到控制条，给遥控焦点一个落点（打开面板时控制条已收起）
+          usePlayerStore.getState().setShowControls(true);
+        }}
+      />
     </View>
   );
 };

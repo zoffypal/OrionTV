@@ -124,7 +124,13 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({ showControls, se
           </MediaButton>
 
           <MediaButton
-            onPress={() => setShowMaskPanel(true)}
+            onPress={() => {
+              // 打开调节面板时收起控制条：全屏半透明遮罩会干扰判断黑边边缘，
+              // 且控制条 5 秒自动隐藏后方向键会误触快进（面板打开期间已在
+              // useTVRemoteHandler 中拦截，这里主要是让画面干净）。
+              setShowControls(false);
+              setShowMaskPanel(true);
+            }}
             onLongPress={toggleMask}
             timeLabel={maskEnabled ? "遮罩开" : undefined}
           >
