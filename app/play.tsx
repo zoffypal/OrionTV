@@ -8,6 +8,9 @@ import { PlayerControls } from "@/components/PlayerControls";
 import { EpisodeSelectionModal } from "@/components/EpisodeSelectionModal";
 import { SourceSelectionModal } from "@/components/SourceSelectionModal";
 import { SpeedSelectionModal } from "@/components/SpeedSelectionModal";
+import { BlackMask } from "@/components/BlackMask";
+import { MaskAdjustPanel } from "@/components/MaskAdjustPanel";
+import useMaskStore from "@/stores/maskStore";
 import { SeekingBar } from "@/components/SeekingBar";
 // import { NextEpisodeOverlay } from "@/components/NextEpisodeOverlay";
 import VideoLoadingAnimation from "@/components/VideoLoadingAnimation";
@@ -136,6 +139,7 @@ export default function PlayScreen() {
     logger.info(`[PERF] PlayScreen useEffect START - source: ${source}, id: ${id}, title: ${title}`);
 
     setVideoRef(videoRef);
+    void useMaskStore.getState().loadForSource(source);
     if (source && id && title) {
       logger.info(`[PERF] Calling loadVideo with episodeIndex: ${episodeIndex}, position: ${position}`);
       loadVideo({ source, id, episodeIndex, position, title });
@@ -177,6 +181,10 @@ export default function PlayScreen() {
 
   useEffect(() => {
     const backAction = () => {
+      if (useMaskStore.getState().showPanel) {
+        useMaskStore.getState().setShowPanel(false);
+        return true;
+      }
       if (showControls) {
         setShowControls(false);
         return true;
@@ -228,6 +236,8 @@ export default function PlayScreen() {
           <LoadingContainer style={dynamicStyles.loadingContainer} currentEpisode={currentEpisode} />
         )}
 
+        <BlackMask />
+
         {showControls && deviceType === "tv" && (
           <PlayerControls showControls={showControls} setShowControls={setShowControls} />
         )}
@@ -247,6 +257,7 @@ export default function PlayScreen() {
       <EpisodeSelectionModal />
       <SourceSelectionModal />
       <SpeedSelectionModal />
+      <MaskAdjustPanel />
     </ThemedView>
   );
 }

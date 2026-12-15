@@ -1,12 +1,13 @@
 import React from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
-import { Pause, Play, SkipForward, List, Tv, ArrowDownToDot, ArrowUpFromDot, Gauge } from "lucide-react-native";
+import { Pause, Play, SkipForward, List, Tv, ArrowDownToDot, ArrowUpFromDot, Gauge, RectangleHorizontal } from "lucide-react-native";
 import { ThemedText } from "@/components/ThemedText";
 import { MediaButton } from "@/components/MediaButton";
 
 import usePlayerStore from "@/stores/playerStore";
 import useDetailStore from "@/stores/detailStore";
 import { useSources } from "@/stores/sourceStore";
+import useMaskStore from "@/stores/maskStore";
 
 interface PlayerControlsProps {
   showControls: boolean;
@@ -34,6 +35,9 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({ showControls, se
   } = usePlayerStore();
 
   const { detail } = useDetailStore();
+  const maskEnabled = useMaskStore((state) => state.enabled);
+  const setShowMaskPanel = useMaskStore((state) => state.setShowPanel);
+  const toggleMask = useMaskStore((state) => state.toggleEnabled);
   const resources = useSources();
 
   const videoTitle = detail?.title || "";
@@ -117,6 +121,14 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({ showControls, se
 
           <MediaButton onPress={() => setShowSourceModal(true)}>
             <Tv color="white" size={24} />
+          </MediaButton>
+
+          <MediaButton
+            onPress={() => setShowMaskPanel(true)}
+            onLongPress={toggleMask}
+            timeLabel={maskEnabled ? "遮罩开" : undefined}
+          >
+            <RectangleHorizontal color={maskEnabled ? "#4ade80" : "white"} size={24} />
           </MediaButton>
         </View>
       </View>
